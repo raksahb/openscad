@@ -42,31 +42,64 @@ hole_height_mm = model_top_z + 20; // include margin and start below zero
 
 // --- 3D Model ---
 
-difference() {
-    union() {
-        // 1. Create the main cylinder body
-        rotate_extrude($fn = 100) {
-            polygon( points = [
-                [0, 0], // Start at center-bottom
-                [main_radius_mm, 0], // Main body bottom-outer
-                [main_radius_mm, main_height_mm], // Main body top
-                [0, main_height_mm], // Back to center
-                [0, 0] // Close path
-            ]);
-        }
+// Part selection for print strategy: "all", "body", or "cap"
+part = "all";
 
-        // 2. Add the spherical cap on top (slice of a 2" radius sphere)
-        intersection() {
-            translate([0, 0, dome_center_z])
-                sphere(r = dome_radius_mm, $fn = 100);
-            // Keep only the portion above the flat underside plane z=main_height_mm
-            translate([-cap_clip_size/2, -cap_clip_size/2, main_height_mm])
-                cube([cap_clip_size, cap_clip_size, cap_clip_size], center = false);
-        }
-    }
-
-    // 3. Subtract the straight inner hole through cylinder and dome
-    translate([0, 0, -10]) {
-        cylinder(h = hole_height_mm, d = inner_dia_mm, $fn = 100);
+// Modules
+module cyl_shell() {
+    rotate_extrude($fn = 100) {
+        polygon( points = [
+            [0, 0],
+            [main_radius_mm, 0],
+            [main_radius_mm, main_height_mm],
+            [0, main_height_mm],
+            [0, 0]
+        ]);
     }
 }
+
+module dome_cap() {
+    intersection() {
+        translate([0, 0, dome_center_z])
+            sphere(r = dome_radius_mm, $fn = 100);
+        translate([-cap_clip_size/2, -cap_clip_size/2, main_height_mm])
+            cube([cap_clip_size, cap_clip_size, cap_clip_size], center = false);
+    }
+}
+
+module inner_hole_cut(h = hole_height_mm) {
+    translate([0, 0, -10])
+        cylinder(h = h, d = inner_dia_mm, $fn = 100);
+}
+
+module mushroom_all() {
+    difference() {
+        union() {
+            cyl_shell();
+            dome_cap();
+        }
+        inner_hole_cut();
+    }
+}
+
+module mushroom_body_only() {
+    difference() {
+        cyl_shell();
+        inner_hole_cut();
+    }
+}
+
+module mushroom_cap_only() {
+    difference() {
+        dome_cap(); N
+        inner_hole_cut();
+    }
+}
+
+// Render selected part
+if (part == "all")
+    mushroom_all();
+else if (part == "body")
+    mushroom_body_only();
+else if (part == "cap")
+    mushroom_cap_only();

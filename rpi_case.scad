@@ -9,6 +9,19 @@ module pi_cutout() {
         }
     }
 }
+
+module sacrificial_pad() {
+    // Thin snap-off pad under the case to avoid cantilever warnings; cross notches ease removal
+    thickness = 0.4;
+    notch = 2;
+    translate([-32, -48, -thickness])
+        difference() {
+            cube([64, 96, thickness]);
+            translate([0, 48 - notch / 2, -0.01]) cube([64, notch, thickness + 0.02]);
+            translate([32 - notch / 2, 0, -0.01]) cube([notch, 96, thickness + 0.02]);
+        }
+}
+
 module main_case_body() {
     // Create your main case shape (a simple cube here, you can round corners, etc.)
     difference() {
@@ -24,8 +37,10 @@ module main_case_body() {
      }
 }
 
-difference() {
-main_case_body();
- pi_cutout();
-
+union() {
+    sacrificial_pad();
+    difference() {
+        main_case_body();
+        pi_cutout();
+    }
 }
